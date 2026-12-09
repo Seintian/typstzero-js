@@ -13,6 +13,9 @@ jobs:
     name: Verify & Publish @typstzero/client
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment:
+      name: npm-release
+      url: https://www.npmjs.com/package/@typstzero/client
     permissions:
       contents: read
       id-token: write
@@ -23,17 +26,16 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "24"
           registry-url: "https://registry.npmjs.org"
 
       - name: Run full verification suite
         run: |
+          npm --version
           find src test -type f -name '*.js' -exec node --check {} \;
           npx --yes --package=typescript tsc -p jsconfig.json
           git diff --exit-code types/
           node --test test/client.test.js
 
-      - name: Publish package with npm OIDC provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publish package via npm OIDC Trusted Publishing
         run: npm publish --provenance --access public
