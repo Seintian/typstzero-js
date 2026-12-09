@@ -1,0 +1,39 @@
+name: Release — Publish to npm with Provenance
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Verify & Publish @typstzero/client
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Run full verification suite
+        run: |
+          find src test -type f -name '*.js' -exec node --check {} \;
+          npx --yes --package=typescript tsc -p jsconfig.json
+          git diff --exit-code types/
+          node --test test/client.test.js
+
+      - name: Publish package with npm OIDC provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public

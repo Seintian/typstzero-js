@@ -1,0 +1,52 @@
+{
+  "name": "@typstzero/client",
+  "version": "0.1.0",
+  "description": "Official zero-dependency JavaScript/TypeScript client SDK for the TypstZero PDF/PNG compilation API.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "types": "./types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "README.md",
+    "SECURITY.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "typst",
+    "typstzero",
+    "pdf",
+    "pdf-a",
+    "png",
+    "document-generation",
+    "sdk",
+    "typescript",
+    "zero-dependencies"
+  ],
+  "homepage": "https://typstzero.dev/docs.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Seintian/typstzero-js.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Seintian/typstzero-js/issues"
+  },
+  "scripts": {
+    "check": "node --check src/index.js && node --check src/client.js && node --check src/errors.js && node --check src/types.js && node --check test/client.test.js",
+    "typecheck": "tsc -p jsconfig.json --noEmit",
+    "build:types": "tsc -p jsconfig.json",
+    "test": "node --test test/client.test.js"
+  },
+  "dependencies": {}
+}

@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }} — Check, Types & Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["20", "22"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Syntax check all JS modules
+        run: find src test -type f -name '*.js' -exec node --check {} \;
+
+      - name: Strict JSDoc typecheck and .d.ts parity check
+        run: |
+          npx --yes --package=typescript tsc -p jsconfig.json
+          git diff --exit-code types/
+
+      - name: Run unit tests (node:test)
+        run: node --test test/client.test.js
+
+      - name: Verify npm package contents
+        run: npm pack --dry-run
