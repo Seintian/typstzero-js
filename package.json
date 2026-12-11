@@ -1,8 +1,8 @@
 {
   "name": "@typstzero/client",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Official zero-dependency JavaScript/TypeScript client SDK for the TypstZero PDF/PNG compilation API.",
-  "license": "MIT OR Apache-2.0",
+  "license": "Apache-2.0",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -17,8 +17,7 @@
     "types",
     "README.md",
     "SECURITY.md",
-    "LICENSE-MIT",
-    "LICENSE-APACHE"
+    "LICENSE"
   ],
   "engines": {
     "node": ">=18.0.0"
