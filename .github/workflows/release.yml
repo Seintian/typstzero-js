@@ -28,12 +28,16 @@ jobs:
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
+          cache: npm
+
+      - name: Install pinned toolchain from lockfile
+        run: npm ci
 
       - name: Run full verification suite
         run: |
           npm --version
           find src test -type f -name '*.js' -exec node --check {} \;
-          npx --yes --package=typescript tsc -p jsconfig.json
+          npx --no-install tsc -p jsconfig.json
           git diff --exit-code types/
           node --test test/client.test.js
 

@@ -30,13 +30,17 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install pinned toolchain from lockfile
+        run: npm ci
 
       - name: Syntax check all JS modules
         run: find src test -type f -name '*.js' -exec node --check {} \;
 
       - name: Strict JSDoc typecheck and .d.ts parity check
         run: |
-          npx --yes --package=typescript tsc -p jsconfig.json
+          npx --no-install tsc -p jsconfig.json
           git diff --exit-code types/
 
       - name: Run unit tests (node:test)

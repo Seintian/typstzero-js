@@ -20,19 +20,19 @@ export declare function parseRetryAfter(headerValue: string | null): number | nu
  */
 export declare class TypstZeroError extends Error {
     /** @readonly @type {number} */
-    status: number;
+    readonly status: number;
     /** @readonly @type {string} */
-    code: string;
+    readonly code: string;
     /** @readonly @type {string} */
-    title: string;
+    readonly title: string;
     /** @readonly @type {string} */
-    detail: string;
+    readonly detail: string;
     /** @readonly @type {string} */
-    type: string;
+    readonly type: string;
     /** @readonly @type {string | null} */
-    requestId: string | null;
+    readonly requestId: string | null;
     /** @readonly @type {number | null} */
-    retryAfter: number | null;
+    readonly retryAfter: number | null;
     /**
      * @param {Object} params
      * @param {number} params.status - HTTP status code.

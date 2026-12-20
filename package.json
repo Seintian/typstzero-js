@@ -47,5 +47,7 @@
     "build:types": "tsc -p jsconfig.json",
     "test": "node --test test/client.test.js"
   },
-  "dependencies": {}
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
 }
