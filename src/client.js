@@ -116,6 +116,10 @@ function toBlob(value, contentType) {
     return value.type ? value : new Blob([value], { type: contentType });
   }
   if (value instanceof Uint8Array) {
+    if (typeof ArrayBuffer === 'function' && value.buffer instanceof ArrayBuffer) {
+      // Blob snapshots the view range directly; avoid a redundant copy (F10).
+      return new Blob([/** @type {BlobPart} */ (value)], { type: contentType });
+    }
     const copy = new Uint8Array(value.byteLength);
     copy.set(value);
     return new Blob([copy], { type: contentType });
@@ -134,13 +138,18 @@ function toBlob(value, contentType) {
  * @returns {{ signal: AbortSignal, cleanup: () => void }}
  */
 function buildRequestSignal(timeoutMs, userSignal) {
+  if (userSignal?.aborted) {
+    return { signal: userSignal, cleanup: () => {} };
+  }
   if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-    const timeoutSignal = AbortSignal.timeout(timeoutMs);
     if (!userSignal) {
-      return { signal: timeoutSignal, cleanup: () => {} };
+      return { signal: AbortSignal.timeout(timeoutMs), cleanup: () => {} };
     }
     if (typeof AbortSignal.any === 'function') {
-      return { signal: AbortSignal.any([userSignal, timeoutSignal]), cleanup: () => {} };
+      return {
+        signal: AbortSignal.any([userSignal, AbortSignal.timeout(timeoutMs)]),
+        cleanup: () => {},
+      };
     }
   }
 
@@ -153,11 +162,7 @@ function buildRequestSignal(timeoutMs, userSignal) {
     controller.abort(userSignal?.reason);
   };
   if (userSignal) {
-    if (userSignal.aborted) {
-      controller.abort(userSignal.reason);
-    } else {
-      userSignal.addEventListener('abort', onUserAbort, { once: true });
-    }
+    userSignal.addEventListener('abort', onUserAbort, { once: true });
   }
 
   return {

@@ -172,6 +172,57 @@ describe('TypstZeroClient.compileMultipart()', () => {
     assert.equal(logoEntry.type, 'image/png');
     assert.deepEqual(new Uint8Array(await logoEntry.arrayBuffer()), pngBytes);
   });
+
+  it('snapshots Uint8Array subarray views without mutating queued Blob payloads', async () => {
+    /** @type {Blob | null} */
+    let capturedBlob = null;
+    const backing = new Uint8Array([0x00, 0x89, 0x50, 0x4e, 0x47, 0xff]);
+    const slice = backing.subarray(1, 5);
+
+    const client = new TypstZeroClient({
+      apiKey: 'tz_bench_key',
+      fetch: async (_url, init = {}) => {
+        const fd = /** @type {FormData} */ (init.body);
+        capturedBlob = /** @type {Blob} */ (fd.get('assets/slice.png'));
+        return makeBinaryResponse(new Uint8Array([0x25, 0x50, 0x44, 0x46]));
+      },
+    });
+
+    await client.compileMultipart({
+      main: '= Slice',
+      assets: [{ path: 'assets/slice.png', data: slice }],
+    });
+    // Mutate the caller's buffer after compileMultipart resolves; Blob must stay intact.
+    slice.fill(0xaa);
+    assert.ok(capturedBlob);
+    assert.deepEqual(
+      new Uint8Array(await capturedBlob.arrayBuffer()),
+      new Uint8Array([0x89, 0x50, 0x4e, 0x47])
+    );
+  });
+
+  it('rejects malformed file and asset entries cleanly', async () => {
+    const client = new TypstZeroClient({
+      apiKey: 'tz_bench_key',
+      fetch: async () => makeBinaryResponse(new Uint8Array([1])),
+    });
+    await assert.rejects(
+      () =>
+        client.compileMultipart({
+          main: '= Bad',
+          files: [/** @type {any} */ ({ path: 'a.typ', content: 123 })],
+        }),
+      TypeError
+    );
+    await assert.rejects(
+      () =>
+        client.compileMultipart({
+          main: '= Bad',
+          assets: [/** @type {any} */ ({ path: 'a.png', data: null })],
+        }),
+      TypeError
+    );
+  });
 });
 
 describe('TypstZeroClient.renderTemplate() & public endpoints', () => {
@@ -328,5 +379,36 @@ describe('RFC 9457 error handling & Retry-After', () => {
       () => client.compile({ source: '= Test' }, { signal: controller.signal }),
       /user-cancelled/
     );
+  });
+
+  it('avoids creating an orphaned AbortSignal.timeout in the fallback path', async () => {
+    const originalAny = AbortSignal.any;
+    const originalTimeout = AbortSignal.timeout;
+    let timeoutCalls = 0;
+    try {
+      Object.defineProperty(AbortSignal, 'any', { value: undefined, configurable: true });
+      Object.defineProperty(AbortSignal, 'timeout', {
+        value: (/** @type {number} */ ms) => {
+          timeoutCalls += 1;
+          return originalTimeout.call(AbortSignal, ms);
+        },
+        configurable: true,
+      });
+
+      const controller = new AbortController();
+      const client = new TypstZeroClient({
+        apiKey: 'tz_bench_key',
+        fetch: async (_url, init = {}) => {
+          assert.ok(init.signal);
+          assert.equal(init.signal.aborted, false);
+          return makeBinaryResponse(new Uint8Array([0x25, 0x50, 0x44, 0x46]));
+        },
+      });
+      await client.compile({ source: '= Test' }, { signal: controller.signal });
+      assert.equal(timeoutCalls, 0);
+    } finally {
+      Object.defineProperty(AbortSignal, 'any', { value: originalAny, configurable: true });
+      Object.defineProperty(AbortSignal, 'timeout', { value: originalTimeout, configurable: true });
+    }
   });
 });
